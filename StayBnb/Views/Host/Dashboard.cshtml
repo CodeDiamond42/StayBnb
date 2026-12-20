@@ -1,0 +1,189 @@
+﻿@using StayBnb.ViewModels
+@model HostDashboardViewModel
+@{
+    ViewData["Title"] = "Host Dashboard";
+
+    var maxEarning = Model.MonthlyEarnings.Count == 0 ? 0 : Model.MonthlyEarnings.Max(m => m.Amount);
+}
+
+<div class="panel welcome-panel p-4 mb-4">
+    <h2 class="h4 mb-2">Welcome back, @Model.HostName!</h2>
+    <p class="mb-3">Here's what's happening with your properties today.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-brand" asp-controller="Host" asp-action="Properties"><i class="bi bi-house"></i> My Properties</a>
+        <a class="btn btn-outline-brand" asp-controller="Host" asp-action="CreateProperty"><i class="bi bi-plus-lg"></i> Add New Property</a>
+        <a class="btn btn-outline-brand" asp-controller="Host" asp-action="BookingRequests">
+            <i class="bi bi-calendar-check"></i> View Booking Requests
+            @if (Model.PendingRequests > 0)
+            {
+                <span class="badge rounded-pill bg-brand ms-1">@Model.PendingRequests</span>
+            }
+        </a>
+        <a class="btn btn-outline-brand" asp-controller="Host" asp-action="GuestDocuments">
+            <i class="bi bi-person-vcard"></i> Guest Check-ins
+            @if (Model.CheckInsToVerify > 0)
+            {
+                <span class="badge rounded-pill bg-brand ms-1">@Model.CheckInsToVerify</span>
+            }
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <span class="stat-icon tone-blue"><i class="bi bi-house-door-fill"></i></span>
+            <div class="stat-value mt-3">@Model.TotalProperties</div>
+            <div class="stat-label">Total Properties</div>
+            <div class="stat-sub"><i class="bi bi-arrow-up"></i> @Model.ActiveProperties active</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <span class="stat-icon tone-purple"><i class="bi bi-calendar3"></i></span>
+            <div class="stat-value mt-3">@Model.TotalBookings</div>
+            <div class="stat-label">Total Bookings</div>
+            <div class="stat-sub"><i class="bi bi-arrow-up"></i> @Model.BookingsThisMonth this month</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <span class="stat-icon tone-green"><i class="bi bi-cash-stack"></i></span>
+            <div class="stat-value mt-3">@($"R {Model.TotalEarnings:N0}")</div>
+            <div class="stat-label">Total Earnings</div>
+            <div class="stat-sub"><i class="bi bi-arrow-up"></i> @($"R {Model.EarningsThisMonth:N0}") this month</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <span class="stat-icon tone-orange"><i class="bi bi-star-fill"></i></span>
+            <div class="stat-value mt-3">@Model.AverageRating.ToString("0.0")</div>
+            <div class="stat-label">Average Rating</div>
+            <div class="stat-sub"><i class="bi bi-chat-fill"></i> @Model.ReviewCount @(Model.ReviewCount == 1 ? "review" : "reviews")</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <h3 class="h6 mb-3">Earnings, last 6 months</h3>
+            <div class="bar-chart">
+                @foreach (var (month, amount) in Model.MonthlyEarnings)
+                {
+                    var height = maxEarning == 0 ? 0 : (int)Math.Round(amount / maxEarning * 100);
+                    <div class="bar-col" title="@month: @($"R{amount:N2}")">
+                        <div class="bar-value">@(amount == 0 ? "" : $"R{amount:N0}")</div>
+                        <div class="bar-track"><div class="bar" style="height:@(height)%"></div></div>
+                        <div class="bar-label">@month.Split(' ')[0]</div>
+                    </div>
+                }
+            </div>
+            @if (maxEarning == 0)
+            {
+                <p class="text-muted small text-center mb-0 mt-2">Earnings appear here once guests pay for their stays.</p>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <h3 class="h6 mb-3">Upcoming stays</h3>
+            @if (Model.UpcomingStays.Count == 0)
+            {
+                <p class="text-muted small mb-0">No upcoming stays yet.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var booking in Model.UpcomingStays)
+                    {
+                        <li class="d-flex justify-content-between gap-2 py-2 border-bottom">
+                            <div>
+                                <div class="fw-semibold small">@booking.Guest?.FullName</div>
+                                <div class="text-muted small">@booking.Property?.Title</div>
+                            </div>
+                            <div class="text-end small">
+                                <div>@booking.CheckInDate.ToString("dd MMM")–@booking.CheckOutDate.ToString("dd MMM")</div>
+                                <span class="status status-@booking.Status.ToString().ToLower()">@booking.Status</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <h3 class="h6 mb-3">Recent bookings</h3>
+
+            @if (Model.RecentBookings.Count == 0)
+            {
+                <p class="text-muted small mb-0">No bookings yet. Once your listing is live, requests will show up here.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr class="small text-muted">
+                                <th>Guest</th>
+                                <th>Property</th>
+                                <th>Dates</th>
+                                <th class="text-end">Total</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            @foreach (var booking in Model.RecentBookings)
+                            {
+                                <tr>
+                                    <td>@booking.Guest?.FullName</td>
+                                    <td class="text-truncate" style="max-width:160px">@booking.Property?.Title</td>
+                                    <td class="text-nowrap">@booking.CheckInDate.ToString("dd MMM")–@booking.CheckOutDate.ToString("dd MMM")</td>
+                                    <td class="text-end text-nowrap">@($"R{booking.TotalPrice:N2}")</td>
+                                    <td><span class="status status-@booking.Status.ToString().ToLower()">@booking.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <h3 class="h6 mb-3">Recent reviews</h3>
+            @if (Model.RecentReviews.Count == 0)
+            {
+                <p class="text-muted small mb-0">No reviews yet.</p>
+            }
+            else
+            {
+                foreach (var review in Model.RecentReviews)
+                {
+                    <div class="py-2 border-bottom">
+                        <div class="d-flex justify-content-between small">
+                            <span class="fw-semibold">@review.Reviewer?.FullName</span>
+                            <span class="text-nowrap">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <i class="bi @(i <= review.Rating ? "bi-star-fill text-warning" : "bi-star text-muted")"></i>
+                                }
+                            </span>
+                        </div>
+                        <div class="text-muted small">@review.Property?.Title · @review.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+                        @if (!string.IsNullOrWhiteSpace(review.Comment))
+                        {
+                            <p class="small mb-0 mt-1">@review.Comment</p>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

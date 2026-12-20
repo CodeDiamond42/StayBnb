@@ -1,0 +1,118 @@
+﻿@using StayBnb.ViewModels
+@model CheckInViewModel
+@{
+    ViewData["Title"] = "Check-in";
+
+    var booking = Model.Booking!;
+    var checkIn = Model.GuestCheckIn!;
+    var step = Model.Step;
+    var currentDocument = checkIn.Documents.FirstOrDefault(d => d.Status != DocumentStatus.Rejected);
+    var rejectedDocument = checkIn.Documents.FirstOrDefault(d => d.Status == DocumentStatus.Rejected);
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+        <a class="text-muted small d-inline-block mb-3" asp-controller="Bookings" asp-action="Details" asp-route-id="@booking.Id"><i class="bi bi-arrow-left"></i> Back to trip</a>
+
+        <h1 class="h3 mb-1">@checkIn.CheckInProcess?.Title</h1>
+        <p class="text-muted mb-4">@booking.Property?.Title · @booking.CheckInDate.ToString("dd MMM") – @booking.CheckOutDate.ToString("dd MMM yyyy")</p>
+
+        @if (checkIn.Status == CheckInStatus.Submitted)
+        {
+            <div class="empty-state">
+                <i class="bi bi-hourglass-split"></i>
+                <h2 class="h5">Waiting for the host</h2>
+                <p class="text-muted mb-0">You've completed every step. The host is checking your documents and will confirm your check-in soon.</p>
+            </div>
+        }
+        else if (checkIn.Status == CheckInStatus.Verified)
+        {
+            <div class="empty-state">
+                <i class="bi bi-check-circle text-success"></i>
+                <h2 class="h5">You're checked in</h2>
+                <p class="text-muted mb-0">The host verified your documents. Enjoy your stay!</p>
+            </div>
+        }
+        else
+        {
+            <div class="mb-4">
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Step @Model.CurrentStep of @Model.Steps.Count</span>
+                    <span>@(Model.Steps.Count == 0 ? 0 : (Model.CurrentStep - 1) * 100 / Model.Steps.Count)% complete</span>
+                </div>
+                <div class="progress" style="height: 6px">
+                    <div class="progress-bar bg-brand" style="width:@(Model.Steps.Count == 0 ? 0 : Model.CurrentStep * 100 / Model.Steps.Count)%"></div>
+                </div>
+            </div>
+
+            if (rejectedDocument != null)
+            {
+                <div class="alert alert-danger small">
+                    <i class="bi bi-exclamation-triangle"></i> The host couldn't verify your last document. Please upload it again.
+                    @if (!string.IsNullOrWhiteSpace(rejectedDocument.RejectionReason))
+                    {
+                        <span><strong>Reason:</strong> @rejectedDocument.RejectionReason</span>
+                    }
+                </div>
+            }
+
+            <form asp-controller="Bookings" asp-action="CheckIn" method="post" enctype="multipart/form-data" class="panel">
+                <input type="hidden" name="BookingId" value="@booking.Id" />
+                <div asp-validation-summary="All" class="alert alert-danger small" role="alert"></div>
+
+                @if (step != null)
+                {
+                    <h2 class="h5 mb-2">@step.Title</h2>
+                    <p class="text-muted" style="white-space: pre-line">@step.Instructions</p>
+
+                    if (step.RequiresDocument)
+                    {
+                        if (currentDocument != null)
+                        {
+                            <div class="alert alert-success small">
+                                <i class="bi bi-file-earmark-check"></i> Uploaded: <strong>@currentDocument.OriginalFileName</strong>.
+                                You can continue, or upload a different file to replace it.
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label for="DocumentType" class="form-label">Document type</label>
+                            <select id="DocumentType" name="DocumentType" class="form-select">
+                                <option value="ID">South African ID</option>
+                                <option value="Passport">Passport</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="Document" class="form-label">@(step.DocumentType ?? "ID or Passport")</label>
+                            <input type="file" id="Document" name="Document" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+                            <div class="form-text">JPG, PNG or PDF, up to 5 MB. Only the host can see this file.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="Accepted" name="Accepted" value="true" />
+                            <label class="form-check-label" for="Accepted">I have read and accept these instructions</label>
+                        </div>
+                    }
+                }
+
+                <div class="d-flex justify-content-between mt-4">
+                    @if (Model.CurrentStep > 1)
+                    {
+                        <button type="submit" name="Direction" value="back" class="btn btn-outline-secondary" formnovalidate>
+                            <i class="bi bi-arrow-left"></i> Back
+                        </button>
+                    }
+                    else
+                    {
+                        <span></span>
+                    }
+                    <button type="submit" name="Direction" value="next" class="btn btn-brand px-4">
+                        @(Model.IsLastStep ? "Submit check-in" : "Next")
+                    </button>
+                </div>
+            </form>
+        }
+    </div>
+</div>

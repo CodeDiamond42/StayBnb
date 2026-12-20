@@ -1,0 +1,190 @@
+﻿@using StayBnb.Data
+@using StayBnb.ViewModels
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard Overview";
+
+    // Only the Super Admin can open User Management, so only they get those links
+    var isSuperAdmin = User.IsInRole(RoleSeeder.SuperAdmin);
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        @if (isSuperAdmin)
+        {
+            <a class="stat-card text-decoration-none text-reset" asp-controller="Admin" asp-action="Users">
+                <div class="stat-label">Total Users</div>
+                <div class="stat-value">@Model.TotalUsers</div>
+                <div class="stat-sub">Manage users <i class="bi bi-arrow-right"></i></div>
+            </a>
+        }
+        else
+        {
+            <div class="stat-card">
+                <div class="stat-label">Total Users</div>
+                <div class="stat-value">@Model.TotalUsers</div>
+                <div class="stat-sub">Active users</div>
+            </div>
+        }
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a class="stat-card text-decoration-none text-reset" asp-controller="Admin" asp-action="HostRequests" asp-route-status="Pending">
+            <div class="stat-label">Pending Host Apps</div>
+            <div class="stat-value text-orange">@Model.PendingHostApplications</div>
+            <div class="stat-sub">Review requests <i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a class="stat-card text-decoration-none text-reset" asp-controller="Properties" asp-action="Index">
+            <div class="stat-label">Active Properties</div>
+            <div class="stat-value">@Model.ActiveProperties</div>
+            <div class="stat-sub">View listings <i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a class="stat-card text-decoration-none text-reset" asp-controller="Admin" asp-action="ActivityLogs" asp-route-type="Payment">
+            <div class="stat-label">Platform Revenue</div>
+            <div class="stat-value">@($"R {Model.PlatformRevenue:N0}")</div>
+            <div class="stat-sub">View payments <i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a class="stat-card text-decoration-none text-reset" asp-controller="Admin" asp-action="ActivityLogs" asp-route-type="BookingStatusChange">
+            <div class="stat-label">Total Bookings</div>
+            <div class="stat-value">@Model.TotalBookings</div>
+            <div class="stat-sub">@Model.PendingBookings pending · view activity <i class="bi bi-arrow-right"></i></div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        @if (isSuperAdmin)
+        {
+            <a class="stat-card text-decoration-none text-reset" asp-controller="Admin" asp-action="Users" asp-route-role="Host">
+                <div class="stat-label">Approved Hosts</div>
+                <div class="stat-value">@Model.ApprovedHosts</div>
+                <div class="stat-sub">View hosts <i class="bi bi-arrow-right"></i></div>
+            </a>
+        }
+        else
+        {
+            <a class="stat-card text-decoration-none text-reset" asp-controller="Admin" asp-action="HostRequests" asp-route-status="Approved">
+                <div class="stat-label">Approved Hosts</div>
+                <div class="stat-value">@Model.ApprovedHosts</div>
+                <div class="stat-sub">View approved requests <i class="bi bi-arrow-right"></i></div>
+            </a>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Recent host applications</h2>
+                <a class="small" asp-controller="Admin" asp-action="HostRequests">View all</a>
+            </div>
+
+            @if (Model.RecentApplications.Count == 0)
+            {
+                <p class="text-muted small mb-0">No applications yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <tbody class="small">
+                            @foreach (var application in Model.RecentApplications)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@application.ApplicationUser?.FullName</div>
+                                        <div class="text-muted">@application.Property?.Title</div>
+                                    </td>
+                                    <td class="text-nowrap text-muted">@application.AppliedAt.ToLocalTime().ToString("dd MMM")</td>
+                                    <td><span class="status status-@application.Status.ToString().ToLower()">@application.Status</span></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Admin" asp-action="HostRequests" asp-route-id="@application.Id">Review</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <h2 class="h6 mb-3">Recent bookings</h2>
+
+            @if (Model.RecentBookings.Count == 0)
+            {
+                <p class="text-muted small mb-0">No bookings yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <tbody class="small">
+                            @foreach (var booking in Model.RecentBookings)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@booking.Guest?.FullName</div>
+                                        <div class="text-muted">@booking.Property?.Title</div>
+                                    </td>
+                                    <td class="text-nowrap">@($"R{booking.TotalPrice:N2}")</td>
+                                    <td>
+                                        <span class="status status-@booking.Status.ToString().ToLower()">@booking.Status</span>
+                                        @if (booking.Payment?.Status == PaymentStatus.Paid)
+                                        {
+                                            <span class="status status-paid">Paid</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 mb-0">Recent activity</h2>
+        <a class="small" asp-controller="Admin" asp-action="ActivityLogs">View all logs</a>
+    </div>
+
+    @if (Model.RecentActivity.Count == 0)
+    {
+        <p class="text-muted small mb-0">No activity yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr class="small text-muted">
+                        <th>When</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    @foreach (var log in Model.RecentActivity)
+                    {
+                        <tr>
+                            <td class="text-nowrap text-muted">@log.CreatedAt.ToLocalTime().ToString("dd MMM, HH:mm")</td>
+                            <td>@(log.User?.Email ?? "Unknown")</td>
+                            <td><span class="log-action">@log.Action</span></td>
+                            <td class="text-muted">@log.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

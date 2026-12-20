@@ -1,0 +1,81 @@
+﻿@using StayBnb.ViewModels
+@model BookingSummaryViewModel
+@{
+    ViewData["Title"] = "Confirm and request";
+    var property = Model.Property;
+}
+
+<a class="text-muted small d-inline-block mb-3" asp-controller="Properties" asp-action="View" asp-route-id="@property.Id"><i class="bi bi-arrow-left"></i> Back to listing</a>
+<h1 class="h3 mb-4">Request to book</h1>
+
+<div class="row g-5">
+    <div class="col-lg-6">
+        <h2 class="h5 mb-3">Your trip</h2>
+        <div class="d-flex justify-content-between py-2">
+            <div>
+                <div class="fw-semibold">Dates</div>
+                <div class="text-muted">@Model.Request.CheckInDate.ToString("dd MMM") – @Model.Request.CheckOutDate.ToString("dd MMM yyyy")</div>
+            </div>
+            <a asp-controller="Properties" asp-action="View" asp-route-id="@property.Id">Edit</a>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom pb-4">
+            <div>
+                <div class="fw-semibold">Guests</div>
+                <div class="text-muted">@Model.Request.NumberOfGuests @(Model.Request.NumberOfGuests == 1 ? "guest" : "guests")</div>
+            </div>
+        </div>
+
+        <div class="py-4 border-bottom">
+            <h2 class="h5 mb-2">How it works</h2>
+            <ol class="small text-muted mb-0 ps-3">
+                <li>Your request is sent to the host.</li>
+                <li>Once the host approves, you pay to secure the booking.</li>
+                <li>Before your stay, complete online check-in and upload your ID.</li>
+            </ol>
+        </div>
+
+        <form asp-controller="Bookings" asp-action="Create" method="post" class="pt-4">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <input type="hidden" name="PropertyId" value="@property.Id" />
+            <input type="hidden" name="CheckInDate" value="@Model.Request.CheckInDate.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="CheckOutDate" value="@Model.Request.CheckOutDate.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="NumberOfGuests" value="@Model.Request.NumberOfGuests" />
+
+            <button type="submit" class="btn btn-brand btn-lg px-5">Request to book</button>
+            <p class="small text-muted mt-2 mb-0">You won't be charged yet.</p>
+        </form>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="panel">
+            <div class="d-flex gap-3 pb-3 border-bottom">
+                <div class="trip-thumb">
+                    @if (property.CoverImageUrl != null)
+                    {
+                        <img src="@property.CoverImageUrl" alt="@property.Title" />
+                    }
+                    else
+                    {
+                        <div class="image-placeholder"><i class="bi bi-image"></i></div>
+                    }
+                </div>
+                <div>
+                    <div class="fw-semibold">@property.Title</div>
+                    <div class="text-muted small">@property.PropertyType in @property.City</div>
+                </div>
+            </div>
+
+            <h2 class="h6 mt-3 mb-3">Price details</h2>
+            <div class="small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>@($"R{property.PricePerNight:N2}") x @Model.Nights @(Model.Nights == 1 ? "night" : "nights")</span>
+                    <span>@($"R{Model.Subtotal:N2}")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1"><span>Cleaning fee</span><span>@($"R{Model.CleaningFee:N2}")</span></div>
+                <div class="d-flex justify-content-between mb-2"><span>Service fee</span><span>@($"R{Model.ServiceFee:N2}")</span></div>
+                <div class="d-flex justify-content-between pt-2 border-top fw-bold"><span>Total (ZAR)</span><span>@($"R{Model.TotalPrice:N2}")</span></div>
+            </div>
+        </div>
+    </div>
+</div>

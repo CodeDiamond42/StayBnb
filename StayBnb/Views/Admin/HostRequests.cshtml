@@ -1,0 +1,71 @@
+﻿@using StayBnb.ViewModels
+@model HostRequestsViewModel
+@{
+    ViewData["Title"] = "Host Requests";
+
+    var filters = new ApplicationStatus?[] { null, ApplicationStatus.Pending, ApplicationStatus.Approved, ApplicationStatus.Rejected };
+}
+
+<ul class="nav nav-pills filter-pills mb-4">
+    @foreach (var filter in filters)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(filter == Model.Status ? "active" : "")"
+               asp-controller="Admin" asp-action="HostRequests" asp-route-status="@filter">
+                @(filter?.ToString() ?? "All")
+            </a>
+        </li>
+    }
+</ul>
+
+@if (Model.Applications.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-clipboard-check"></i>
+        <h2 class="h5">No applications here</h2>
+        <p class="text-muted mb-0">When guests apply to become hosts, their applications appear on this page.</p>
+    </div>
+}
+else
+{
+    <div class="panel p-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr class="small text-muted">
+                        <th class="ps-3">Applicant</th>
+                        <th>Property</th>
+                        <th>Type</th>
+                        <th>Applied</th>
+                        <th>Status</th>
+                        <th class="pe-3 text-end"></th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    @foreach (var application in Model.Applications)
+                    {
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-semibold">@application.ApplicationUser?.FullName</div>
+                                <div class="text-muted">@application.ApplicationUser?.Email</div>
+                            </td>
+                            <td>
+                                <div>@application.Property?.Title</div>
+                                <div class="text-muted">@application.Property?.City · @application.Property?.Images.Count photo(s)</div>
+                            </td>
+                            <td>@(application.IsAdditionalProperty ? "Additional property" : "New host")</td>
+                            <td class="text-nowrap">@application.AppliedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                            <td><span class="status status-@application.Status.ToString().ToLower()">@application.Status</span></td>
+                            <td class="pe-3 text-end">
+                                <a class="btn btn-sm @(application.Status == ApplicationStatus.Pending ? "btn-brand" : "btn-outline-secondary")"
+                                   asp-controller="Admin" asp-action="HostRequests" asp-route-id="@application.Id">
+                                    @(application.Status == ApplicationStatus.Pending ? "Review" : "View")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

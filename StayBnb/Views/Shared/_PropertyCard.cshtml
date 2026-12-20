@@ -1,0 +1,40 @@
+﻿@model HostProperty
+@{
+    // Set by the gallery page for Guests only; null means "don't show the heart"
+    var wishlistIds = ViewData["WishlistIds"] as HashSet<int>;
+    var saved = wishlistIds?.Contains(Model.Id) == true;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var location = string.IsNullOrWhiteSpace(Model.Province) ? Model.City : $"{Model.City}, {Model.Province}";
+}
+<div class="property-card">
+    <a class="property-image" asp-controller="Properties" asp-action="View" asp-route-id="@Model.Id">
+        @if (Model.CoverImageUrl != null)
+        {
+            <img src="@Model.CoverImageUrl" alt="@Model.Title" loading="lazy" />
+            <span class="photo-count"><i class="bi bi-camera-fill"></i> @Model.Images.Count</span>
+        }
+        else
+        {
+            <div class="image-placeholder"><i class="bi bi-image"></i></div>
+        }
+    </a>
+
+    @if (wishlistIds != null)
+    {
+        <form asp-controller="Properties" asp-action="ToggleWishlist" asp-route-id="@Model.Id" method="post" class="wishlist-form">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit" class="wishlist-btn @(saved ? "saved" : "")" aria-label="@(saved ? "Remove from wishlist" : "Save to wishlist")">
+                <i class="bi @(saved ? "bi-heart-fill" : "bi-heart")"></i>
+            </button>
+        </form>
+    }
+
+    <a class="property-body" asp-controller="Properties" asp-action="View" asp-route-id="@Model.Id">
+        <div class="property-location text-truncate"><i class="bi bi-geo-alt-fill"></i> @location</div>
+        <div class="property-title">@Model.Title</div>
+        <div class="property-price"><span class="fw-bold">@($"R {Model.PricePerNight:N0}")</span> <span class="text-muted">per night</span></div>
+        <div class="property-rating">
+            <i class="bi bi-star-fill"></i> @Model.AverageRating.ToString("0.0") <span class="text-muted">(@Model.Reviews.Count)</span>
+        </div>
+    </a>
+</div>

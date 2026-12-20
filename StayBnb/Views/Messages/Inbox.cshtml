@@ -1,0 +1,53 @@
+﻿@using StayBnb.ViewModels
+@model InboxViewModel
+@{
+    ViewData["Title"] = "Messages";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="h3 mb-0">Inbox</h1>
+            @if (Model.TotalUnread > 0)
+            {
+                <span class="role-badge">@Model.TotalUnread unread</span>
+            }
+        </div>
+
+        @if (Model.Conversations.Count == 0)
+        {
+            <div class="empty-state">
+                <i class="bi bi-chat-dots"></i>
+                <h2 class="h5">No messages yet</h2>
+                <p class="text-muted mb-0">Start a conversation from a listing ("Message host") or from a booking.</p>
+            </div>
+        }
+        else
+        {
+            <div class="panel p-0">
+                @foreach (var conversation in Model.Conversations)
+                {
+                    var unread = conversation.UnreadCount > 0;
+                    var fromMe = conversation.LastMessage.SenderId != conversation.OtherUser.Id;
+
+                    <a class="inbox-row @(unread ? "unread" : "")" asp-controller="Messages" asp-action="Conversation" asp-route-id="@conversation.OtherUser.Id">
+                        <span class="avatar">@conversation.OtherUser.Initials</span>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between gap-2">
+                                <span class="inbox-name">@conversation.OtherUser.FullName</span>
+                                <span class="text-muted small text-nowrap">@conversation.LastMessage.Timestamp.ToLocalTime().ToString("dd MMM, HH:mm")</span>
+                            </div>
+                            <div class="d-flex justify-content-between gap-2">
+                                <span class="inbox-preview">@(fromMe ? "You: " : "")@conversation.LastMessage.Content</span>
+                                @if (unread)
+                                {
+                                    <span class="count-badge position-static">@conversation.UnreadCount</span>
+                                }
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

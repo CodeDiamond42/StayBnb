@@ -1,0 +1,127 @@
+﻿@using StayBnb.ViewModels
+@model CheckInProcessFormViewModel
+@{
+    ViewData["Title"] = "Check-in Setup";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-9">
+        <p class="text-muted">
+            Set the steps guests follow to check in to <strong>@Model.PropertyTitle</strong>.
+            At least one step must ask for an ID or passport, which you'll verify before the guest is checked in.
+        </p>
+
+        <form asp-controller="Host" asp-action="CheckInSetup" method="post">
+            <input type="hidden" asp-for="PropertyId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="panel mb-4">
+                <label asp-for="Title" class="form-label">Check-in title</label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+
+            <div id="steps">
+                @for (int i = 0; i < Model.Steps.Count; i++)
+                {
+                    var step = Model.Steps[i];
+                    <div class="panel mb-3 step-row">
+                        <input type="hidden" name="Steps.Index" value="@i" />
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h2 class="h6 mb-0 step-number">Step @(i + 1)</h2>
+                            <button type="button" class="btn btn-sm btn-link text-danger remove-step"><i class="bi bi-trash"></i> Remove</button>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Step title</label>
+                            <input type="text" name="Steps[@i].Title" value="@step.Title" class="form-control" maxlength="100" />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Instructions for the guest</label>
+                            <textarea name="Steps[@i].Instructions" class="form-control" rows="2" maxlength="500">@step.Instructions</textarea>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-sm-5">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="doc-@i" name="Steps[@i].RequiresDocument" value="true" checked="@step.RequiresDocument" />
+                                    <label class="form-check-label small" for="doc-@i">Guest must upload a document</label>
+                                </div>
+                            </div>
+                            <div class="col-sm-7">
+                                <input type="text" name="Steps[@i].DocumentType" value="@(step.DocumentType ?? "ID or Passport")" class="form-control form-control-sm" placeholder="Document type, e.g. ID or Passport" maxlength="100" />
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <button type="button" id="addStep" class="btn btn-outline-secondary mb-4"><i class="bi bi-plus-lg"></i> Add step</button>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a class="btn btn-outline-secondary" asp-controller="Host" asp-action="Properties">Cancel</a>
+                <button type="submit" class="btn btn-brand px-4">Save check-in process</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<template id="stepTemplate">
+    <div class="panel mb-3 step-row">
+        <input type="hidden" name="Steps.Index" value="__key__" />
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 mb-0 step-number">Step</h2>
+            <button type="button" class="btn btn-sm btn-link text-danger remove-step"><i class="bi bi-trash"></i> Remove</button>
+        </div>
+        <div class="mb-2">
+            <label class="form-label small">Step title</label>
+            <input type="text" name="Steps[__key__].Title" class="form-control" maxlength="100" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label small">Instructions for the guest</label>
+            <textarea name="Steps[__key__].Instructions" class="form-control" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="row g-2 align-items-center">
+            <div class="col-sm-5">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="doc-__key__" name="Steps[__key__].RequiresDocument" value="true" />
+                    <label class="form-check-label small" for="doc-__key__">Guest must upload a document</label>
+                </div>
+            </div>
+            <div class="col-sm-7">
+                <input type="text" name="Steps[__key__].DocumentType" value="ID or Passport" class="form-control form-control-sm" maxlength="100" />
+            </div>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <script>
+        // Add and remove steps. "Steps.Index" lets the model binder accept gaps in the numbering.
+        const stepsContainer = document.getElementById('steps');
+
+        function renumberSteps() {
+            stepsContainer.querySelectorAll('.step-number').forEach(function (heading, index) {
+                heading.textContent = 'Step ' + (index + 1);
+            });
+        }
+
+        document.getElementById('addStep').addEventListener('click', function () {
+            const key = 'n' + Date.now();
+            const html = document.getElementById('stepTemplate').innerHTML.replaceAll('__key__', key);
+            stepsContainer.insertAdjacentHTML('beforeend', html);
+            renumberSteps();
+        });
+
+        stepsContainer.addEventListener('click', function (e) {
+            const button = e.target.closest('.remove-step');
+            if (!button) return;
+
+            if (stepsContainer.querySelectorAll('.step-row').length === 1) {
+                alert('The check-in process needs at least one step.');
+                return;
+            }
+
+            button.closest('.step-row').remove();
+            renumberSteps();
+        });
+    </script>
+}

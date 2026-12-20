@@ -1,0 +1,168 @@
+﻿@using StayBnb.ViewModels
+@model PropertyFormViewModel
+@* Shared fields for "Become a Host", "Add New Property" and "Edit Property" *@
+
+<div class="panel mb-4">
+    <h2 class="h5 mb-3">About the place</h2>
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" placeholder="e.g. Sunny apartment near the beach" />
+        <span asp-validation-for="Title" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="5" placeholder="What makes your place special?"></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="PropertyType" class="form-label"></label>
+            <select asp-for="PropertyType" asp-items="Html.GetEnumSelectList<PropertyType>()" class="form-select"></select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="MaxGuests" class="form-label"></label>
+            <input asp-for="MaxGuests" class="form-control" min="1" max="50" />
+            <span asp-validation-for="MaxGuests" class="text-danger small"></span>
+        </div>
+        <div class="col-4">
+            <label asp-for="Bedrooms" class="form-label"></label>
+            <input asp-for="Bedrooms" class="form-control" min="0" max="50" />
+        </div>
+        <div class="col-4">
+            <label asp-for="Beds" class="form-label"></label>
+            <input asp-for="Beds" class="form-control" min="0" max="100" />
+        </div>
+        <div class="col-4">
+            <label asp-for="Bathrooms" class="form-label"></label>
+            <input asp-for="Bathrooms" class="form-control" min="0" max="50" />
+        </div>
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <h2 class="h5 mb-3">Location</h2>
+
+    <div class="mb-3">
+        <label asp-for="Address" class="form-label"></label>
+        <input asp-for="Address" class="form-control" placeholder="Street address" />
+        <span asp-validation-for="Address" class="text-danger small"></span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="City" class="form-label"></label>
+            <input asp-for="City" class="form-control" placeholder="e.g. Cape Town" />
+            <span asp-validation-for="City" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Province" class="form-label"></label>
+            <input asp-for="Province" class="form-control" placeholder="e.g. Western Cape" />
+        </div>
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <h2 class="h5 mb-3">Pricing</h2>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="PricePerNight" class="form-label"></label>
+            <div class="input-group">
+                <span class="input-group-text">R</span>
+                <input asp-for="PricePerNight" class="form-control" min="1" step="0.01" />
+            </div>
+            <span asp-validation-for="PricePerNight" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="CleaningFee" class="form-label"></label>
+            <div class="input-group">
+                <span class="input-group-text">R</span>
+                <input asp-for="CleaningFee" class="form-control" min="0" step="0.01" />
+            </div>
+            <span asp-validation-for="CleaningFee" class="text-danger small"></span>
+        </div>
+    </div>
+    <p class="form-text mb-0 mt-2">Guests also pay a @((Booking.ServiceFeeRate * 100).ToString("0"))% Staybnb service fee on top of the nightly price.</p>
+</div>
+
+<div class="panel mb-4">
+    <h2 class="h5 mb-3">Amenities</h2>
+
+    <div class="row row-cols-2 row-cols-md-3 g-2">
+        @foreach (var amenity in Model.AllAmenities)
+        {
+            var id = $"amenity-{amenity.Id}";
+            <div class="col">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="@id" name="SelectedAmenityIds" value="@amenity.Id"
+                           checked="@Model.SelectedAmenityIds.Contains(amenity.Id)" />
+                    <label class="form-check-label" for="@id"><i class="bi @amenity.IconClass me-1"></i>@amenity.Name</label>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <h2 class="h5 mb-1">Photos</h2>
+    <p class="text-muted small mb-3">
+        @if (Model.IsEdit)
+        {
+            <span>Add more photos, or tick a photo to remove it. Your listing must keep at least one photo.</span>
+        }
+        else
+        {
+            <span>Upload at least one photo (JPG, PNG or WEBP, up to 5 MB each). The first photo becomes the cover.</span>
+        }
+    </p>
+
+    @if (Model.ExistingImages.Count > 0)
+    {
+        <div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
+            @foreach (var image in Model.ExistingImages)
+            {
+                var id = $"remove-{image.Id}";
+                <div class="col">
+                    <div class="photo-tile">
+                        <img src="@image.ImageUrl" alt="Property photo" />
+                        @if (image.IsCover)
+                        {
+                            <span class="photo-cover">Cover</span>
+                        }
+                    </div>
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" type="checkbox" id="@id" name="RemoveImageIds" value="@image.Id" />
+                        <label class="form-check-label small" for="@id">Remove</label>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <input type="file" name="Images" id="imageInput" class="form-control" accept=".jpg,.jpeg,.png,.webp" multiple />
+    <span asp-validation-for="Images" class="text-danger small"></span>
+
+    <div id="imagePreview" class="row row-cols-2 row-cols-md-4 g-3 mt-1"></div>
+</div>
+
+<script>
+    // Shows thumbnails of the photos picked, before the form is submitted
+    document.getElementById('imageInput').addEventListener('change', function () {
+        const preview = document.getElementById('imagePreview');
+        preview.innerHTML = '';
+
+        Array.from(this.files).forEach(function (file, index) {
+            if (!file.type.startsWith('image/')) return;
+
+            const col = document.createElement('div');
+            col.className = 'col';
+            col.innerHTML = '<div class="photo-tile"><img alt="New photo" />' +
+                (index === 0 ? '<span class="photo-cover">New</span>' : '') + '</div>';
+            col.querySelector('img').src = URL.createObjectURL(file);
+            preview.appendChild(col);
+        });
+    });
+</script>

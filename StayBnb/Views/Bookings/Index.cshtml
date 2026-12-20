@@ -1,0 +1,81 @@
+﻿@model List<Booking>
+@{
+    ViewData["Title"] = "My Trips";
+
+    var upcoming = Model.Where(b => b.CheckOutDate >= DateTime.Today &&
+                                    b.Status != BookingStatus.Cancelled &&
+                                    b.Status != BookingStatus.Rejected &&
+                                    b.Status != BookingStatus.Completed).ToList();
+    var past = Model.Except(upcoming).ToList();
+}
+
+<h1 class="h3 mb-4">My Trips</h1>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-suitcase"></i>
+        <h2 class="h5">No trips booked yet</h2>
+        <p class="text-muted">Time to dust off your bags and start planning your next adventure.</p>
+        <a class="btn btn-brand" asp-controller="Properties" asp-action="Index">Start searching</a>
+    </div>
+}
+else
+{
+    foreach (var (heading, trips) in new[] { ("Upcoming", upcoming), ("Past and cancelled", past) })
+    {
+        if (trips.Count == 0)
+        {
+            continue;
+        }
+
+        <h2 class="h5 mb-3">@heading</h2>
+        <div class="row row-cols-1 row-cols-md-2 g-3 mb-5">
+            @foreach (var booking in trips)
+            {
+                var paid = booking.Payment?.Status == PaymentStatus.Paid;
+                var checkInDone = booking.GuestCheckIn?.Status == CheckInStatus.Submitted ||
+                booking.GuestCheckIn?.Status == CheckInStatus.Verified;
+
+                <div class="col">
+                    <div class="panel trip-card h-100">
+                        <div class="d-flex gap-3">
+                            <div class="trip-thumb">
+                                @if (booking.Property?.CoverImageUrl != null)
+                                {
+                                    <img src="@booking.Property.CoverImageUrl" alt="@booking.Property.Title" />
+                                }
+                                else
+                                {
+                                    <div class="image-placeholder"><i class="bi bi-image"></i></div>
+                                }
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <h3 class="h6 mb-1 text-truncate">@booking.Property?.Title</h3>
+                                    <span class="status status-@booking.Status.ToString().ToLower()">@booking.Status</span>
+                                </div>
+                                <div class="text-muted small">@booking.Property?.City</div>
+                                <div class="small">@booking.CheckInDate.ToString("dd MMM") – @booking.CheckOutDate.ToString("dd MMM yyyy")</div>
+                                <div class="small fw-semibold">@($"R{booking.TotalPrice:N2}") @(paid ? "· Paid" : "")</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <a class="btn btn-sm btn-outline-secondary" asp-controller="Bookings" asp-action="Details" asp-route-id="@booking.Id">View details</a>
+
+                            @if (booking.Status == BookingStatus.Approved && !paid)
+                            {
+                                <a class="btn btn-sm btn-brand" asp-controller="Bookings" asp-action="Payment" asp-route-id="@booking.Id">Pay now</a>
+                            }
+                            else if (booking.Status == BookingStatus.Approved && paid && !checkInDone)
+                            {
+                                <a class="btn btn-sm btn-brand" asp-controller="Bookings" asp-action="CheckIn" asp-route-id="@booking.Id">Check in</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

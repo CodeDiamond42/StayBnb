@@ -1,0 +1,37 @@
+﻿@using StayBnb.Data
+@{
+    ViewData["Title"] = "Access denied";
+}
+<div class="auth-wrapper">
+    <div class="auth-card text-center">
+        <i class="bi bi-shield-lock auth-icon"></i>
+        <h1 class="h4 mt-2">You don't have access to this page</h1>
+        <p class="text-muted">
+            This page is for a different type of account.
+            @if (User.IsInRole(RoleSeeder.Host))
+            {
+                <span>Hosts manage their listings from the Host Dashboard, and can't book stays.</span>
+            }
+            else if (User.IsInRole(RoleSeeder.Guest))
+            {
+                <span>If you've just been approved as a host or admin, log out and back in to switch over.</span>
+            }
+        </p>
+
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+            <a class="btn btn-brand" asp-controller="Properties" asp-action="Index">Go to Staybnb</a>
+            @if (User.IsInRole(RoleSeeder.Host))
+            {
+                <a class="btn btn-outline-secondary" asp-controller="Host" asp-action="Dashboard">Host Dashboard</a>
+            }
+            @if (User.IsInRole(RoleSeeder.Admin) || User.IsInRole(RoleSeeder.SuperAdmin))
+            {
+                <a class="btn btn-outline-secondary" asp-controller="Admin" asp-action="Dashboard">Admin Dashboard</a>
+            }
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Log in</a>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,17 @@
+﻿@* Success / error / info messages set with TempData in the controllers *@
+@foreach (var (key, css, icon) in new[]
+{
+    ("Success", "success", "bi-check-circle"),
+    ("Error", "danger", "bi-exclamation-triangle"),
+    ("Info", "info", "bi-info-circle")
+})
+{
+    if (TempData[key] is string message)
+    {
+        <div class="alert alert-@css alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+            <i class="bi @icon"></i>
+            <span>@message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+}

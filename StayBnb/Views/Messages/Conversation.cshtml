@@ -1,0 +1,63 @@
+﻿@using StayBnb.ViewModels
+@model ConversationViewModel
+@{
+    ViewData["Title"] = "Chat with " + Model.OtherUser.FirstName;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <a class="text-muted small d-inline-block mb-3" asp-controller="Messages" asp-action="Index"><i class="bi bi-arrow-left"></i> Inbox</a>
+
+        <div class="chat">
+            <div class="chat-header">
+                <span class="avatar">@Model.OtherUser.Initials</span>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">@Model.OtherUser.FullName</div>
+                    <div class="text-muted small">@Model.OtherUser.Email</div>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary" asp-controller="Messages" asp-action="Conversation" asp-route-id="@Model.OtherUser.Id" title="Check for new messages">
+                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                </a>
+            </div>
+
+            <div class="chat-body" id="chatBody">
+                @if (Model.Messages.Count == 0)
+                {
+                    <p class="text-center text-muted small my-5">No messages yet. Say hello!</p>
+                }
+
+                @foreach (var message in Model.Messages)
+                {
+                    var mine = message.SenderId == Model.CurrentUserId;
+
+                    <div class="bubble-row @(mine ? "mine" : "")">
+                        <div class="bubble">
+                            <div style="white-space: pre-line">@message.Content</div>
+                            <div class="bubble-meta">
+                                @message.Timestamp.ToLocalTime().ToString("dd MMM, HH:mm")
+                                @if (mine)
+                                {
+                                    <i class="bi @(message.IsRead ? "bi-check2-all" : "bi-check2")" title="@(message.IsRead ? "Read" : "Sent")"></i>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <form asp-controller="Messages" asp-action="Send" method="post" class="chat-footer">
+                <input type="hidden" name="receiverId" value="@Model.OtherUser.Id" />
+                <textarea name="newMessage" class="form-control" rows="2" maxlength="2000" placeholder="Write a message..." required></textarea>
+                <button type="submit" class="btn btn-brand"><i class="bi bi-send"></i></button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Start at the newest message
+        const chatBody = document.getElementById('chatBody');
+        chatBody.scrollTop = chatBody.scrollHeight;
+    </script>
+}

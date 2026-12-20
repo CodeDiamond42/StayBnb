@@ -1,0 +1,33 @@
+﻿@using StayBnb.ViewModels
+@model PropertyFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit Property" : "Add New Property";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-9">
+        @if (!Model.IsEdit)
+        {
+            <div class="alert alert-info small">
+                <i class="bi bi-info-circle"></i> New properties are sent to an admin for approval. They appear to guests once approved.
+            </div>
+        }
+
+        <form asp-controller="Host" asp-action="@(Model.IsEdit ? "EditProperty" : "CreateProperty")" asp-route-id="@Model.Id"
+              method="post" enctype="multipart/form-data">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <partial name="_PropertyFields" model="Model" />
+
+            <div class="d-flex justify-content-end gap-2">
+                <a class="btn btn-outline-secondary" asp-controller="Host" asp-action="Properties">Cancel</a>
+                <button type="submit" class="btn btn-brand px-4">@(Model.IsEdit ? "Save changes" : "Submit for approval")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

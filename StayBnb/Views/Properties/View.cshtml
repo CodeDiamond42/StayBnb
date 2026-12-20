@@ -1,0 +1,253 @@
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Identity
+@using StayBnb.Data
+@using StayBnb.ViewModels
+@model PropertyDetailsViewModel
+@inject UserManager<ApplicationUser> UserManager
+@{
+    var property = Model.Property;
+    ViewData["Title"] = property.Title;
+
+    var images = property.Images.OrderByDescending(i => i.IsCover).ToList();
+    var currentUserId = UserManager.GetUserId(User);
+    var isOwner = currentUserId == property.HostId;
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+@if (!property.IsActive)
+{
+    <div class="alert alert-warning"><i class="bi bi-eye-slash"></i> This listing is not live, so guests can't see or book it.</div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">@property.Title</h1>
+        <div class="text-muted">
+            @if (property.Reviews.Count > 0)
+            {
+                <span><i class="bi bi-star-fill"></i> @property.AverageRating.ToString("0.0") (@property.Reviews.Count @(property.Reviews.Count == 1 ? "review" : "reviews")) · </span>
+            }
+            @property.City@(string.IsNullOrWhiteSpace(property.Province) ? "" : $", {property.Province}"), @property.Country
+        </div>
+    </div>
+
+    @if (User.IsInRole(RoleSeeder.Guest))
+    {
+        <form asp-controller="Properties" asp-action="ToggleWishlist" asp-route-id="@property.Id" method="post">
+            <button type="submit" class="btn btn-link text-dark text-decoration-underline">
+                <i class="bi @(Model.IsInWishlist ? "bi-heart-fill text-danger" : "bi-heart")"></i> @(Model.IsInWishlist ? "Saved" : "Save")
+            </button>
+        </form>
+    }
+</div>
+
+<div class="gallery mb-4">
+    @if (images.Count == 0)
+    {
+        <div class="gallery-main"><div class="image-placeholder"><i class="bi bi-image"></i></div></div>
+    }
+    else
+    {
+        <div class="gallery-main"><img src="@images[0].ImageUrl" alt="@property.Title" /></div>
+        foreach (var image in images.Skip(1).Take(4))
+        {
+            <div class="gallery-small"><img src="@image.ImageUrl" alt="@property.Title" loading="lazy" /></div>
+        }
+    }
+</div>
+
+<div class="row g-5">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom">
+            <div>
+                <h2 class="h5 mb-1">@property.PropertyType hosted by @property.Host?.FirstName</h2>
+                <div class="text-muted">
+                    @property.MaxGuests @(property.MaxGuests == 1 ? "guest" : "guests") ·
+                    @property.Bedrooms @(property.Bedrooms == 1 ? "bedroom" : "bedrooms") ·
+                    @property.Beds @(property.Beds == 1 ? "bed" : "beds") ·
+                    @property.Bathrooms @(property.Bathrooms == 1 ? "bathroom" : "bathrooms")
+                </div>
+            </div>
+            <span class="avatar avatar-lg">@property.Host?.Initials</span>
+        </div>
+
+        <div class="py-4 border-bottom">
+            <p class="mb-0" style="white-space: pre-line">@property.Description</p>
+        </div>
+
+        @if (property.PropertyAmenities.Count > 0)
+        {
+            <div class="py-4 border-bottom">
+                <h2 class="h5 mb-3">What this place offers</h2>
+                <div class="row row-cols-1 row-cols-sm-2 g-2">
+                    @foreach (var pa in property.PropertyAmenities.Where(pa => pa.Amenity != null).OrderBy(pa => pa.Amenity!.Name))
+                    {
+                        <div class="col"><i class="bi @(pa.Amenity!.IconClass) me-2"></i>@(pa.Amenity!.Name)</div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="py-4">
+            <h2 class="h5 mb-3">
+                @if (property.Reviews.Count > 0)
+                {
+                    <span><i class="bi bi-star-fill"></i> @property.AverageRating.ToString("0.0") · @property.Reviews.Count @(property.Reviews.Count == 1 ? "review" : "reviews")</span>
+                }
+                else
+                {
+                    <span>No reviews yet</span>
+                }
+            </h2>
+
+            <div class="row g-4">
+                @foreach (var review in property.Reviews.OrderByDescending(r => r.CreatedAt))
+                {
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="avatar">@review.Reviewer?.Initials</span>
+                            <div>
+                                <div class="fw-semibold small">@review.Reviewer?.FirstName</div>
+                                <div class="text-muted small">@review.CreatedAt.ToLocalTime().ToString("MMMM yyyy")</div>
+                            </div>
+                        </div>
+                        <div class="small mb-1">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <i class="bi @(i <= review.Rating ? "bi-star-fill" : "bi-star")"></i>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(review.Comment))
+                        {
+                            <p class="small mb-0">@review.Comment</p>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="booking-widget">
+            <div class="mb-3">
+                <span class="fs-4 fw-bold">@($"R {property.PricePerNight:N0}")</span> <span class="text-muted">/ night</span>
+            </div>
+
+            @if (Model.CanBook)
+            {
+                <form asp-controller="Bookings" asp-action="Create" method="get" id="bookingForm"
+                      data-price="@property.PricePerNight.ToString(CultureInfo.InvariantCulture)"
+                      data-cleaning="@property.CleaningFee.ToString(CultureInfo.InvariantCulture)"
+                      data-rate="@Model.ServiceFeeRate.ToString(CultureInfo.InvariantCulture)">
+                    <input type="hidden" name="PropertyId" value="@property.Id" />
+
+                    <div class="booking-dates">
+                        <div>
+                            <label for="checkIn">Check-in</label>
+                            <input type="date" id="checkIn" name="CheckInDate" min="@today" required
+                                   value="@Model.BookingRequest.CheckInDate.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div>
+                            <label for="checkOut">Checkout</label>
+                            <input type="date" id="checkOut" name="CheckOutDate" min="@today" required
+                                   value="@Model.BookingRequest.CheckOutDate.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div class="booking-guests mb-3">
+                        <label for="guests">Guests</label>
+                        <select id="guests" name="NumberOfGuests">
+                            @for (int g = 1; g <= property.MaxGuests; g++)
+                            {
+                                <option value="@g">@g @(g == 1 ? "guest" : "guests")</option>
+                            }
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-brand w-100 py-2">Reserve</button>
+                    <p class="text-center text-muted small mt-2 mb-3">You won't be charged until the host approves.</p>
+
+                    <div id="priceBreakdown" class="small">
+                        <div class="d-flex justify-content-between mb-1"><span id="nightsLabel"></span><span id="subtotal"></span></div>
+                        <div class="d-flex justify-content-between mb-1"><span>Cleaning fee</span><span id="cleaning"></span></div>
+                        <div class="d-flex justify-content-between mb-2"><span>Service fee</span><span id="service"></span></div>
+                        <div class="d-flex justify-content-between pt-2 border-top fw-bold"><span>Total</span><span id="total"></span></div>
+                    </div>
+                </form>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="btn btn-brand w-100 py-2" asp-controller="Account" asp-action="Login"
+                   asp-route-returnUrl="@($"/Properties/View/{property.Id}")">Log in to book</a>
+                <p class="text-center text-muted small mt-2 mb-0">New here? <a asp-controller="Account" asp-action="Register">Create an account</a></p>
+            }
+            else if (isOwner)
+            {
+                <p class="text-muted mb-2">This is your listing.</p>
+                <a class="btn btn-outline-secondary w-100" asp-controller="Host" asp-action="EditProperty" asp-route-id="@property.Id">Edit listing</a>
+            }
+            else
+            {
+                <p class="text-muted mb-0">Only guest accounts can book stays.</p>
+            }
+
+            @if (currentUserId != null && !isOwner)
+            {
+                <a class="btn btn-outline-secondary w-100 mt-3" asp-controller="Messages" asp-action="Conversation" asp-route-id="@property.HostId">
+                    <i class="bi bi-chat-dots"></i> Message host
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Live price breakdown: (price x nights) + cleaning fee + service fee
+        (function () {
+            const form = document.getElementById('bookingForm');
+            if (!form) return;
+
+            const price = parseFloat(form.dataset.price);
+            const cleaning = parseFloat(form.dataset.cleaning);
+            const rate = parseFloat(form.dataset.rate);
+            const checkIn = document.getElementById('checkIn');
+            const checkOut = document.getElementById('checkOut');
+            const money = n => 'R ' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+            function update() {
+                const start = new Date(checkIn.value);
+                const end = new Date(checkOut.value);
+                const nights = Math.round((end - start) / 86400000);
+                const box = document.getElementById('priceBreakdown');
+
+                if (!checkIn.value || !checkOut.value || isNaN(nights) || nights < 1) {
+                    box.style.display = 'none';
+                    return;
+                }
+
+                const subtotal = price * nights;
+                const service = Math.round(subtotal * rate * 100) / 100;
+
+                document.getElementById('nightsLabel').textContent = money(price) + ' x ' + nights + (nights === 1 ? ' night' : ' nights');
+                document.getElementById('subtotal').textContent = money(subtotal);
+                document.getElementById('cleaning').textContent = money(cleaning);
+                document.getElementById('service').textContent = money(service);
+                document.getElementById('total').textContent = money(subtotal + cleaning + service);
+                box.style.display = 'block';
+            }
+
+            // Checkout must be at least one night after check-in
+            checkIn.addEventListener('change', function () {
+                if (!checkIn.value) return;
+                const next = new Date(checkIn.value);
+                next.setDate(next.getDate() + 1);
+                const nextValue = next.toISOString().slice(0, 10);
+                checkOut.min = nextValue;
+                if (!checkOut.value || checkOut.value <= checkIn.value) checkOut.value = nextValue;
+                update();
+            });
+            checkOut.addEventListener('change', update);
+            update();
+        })();
+    </script>
+}

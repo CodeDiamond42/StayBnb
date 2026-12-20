@@ -1,0 +1,91 @@
+﻿@model List<GuestCheckIn>
+@{
+    ViewData["Title"] = "Guest Check-ins";
+}
+
+<p class="text-muted mb-4">
+    Review the documents guests upload during check-in. Approving marks the booking as <strong>Checked In</strong>.
+</p>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-person-vcard"></i>
+        <h2 class="h5">No check-ins yet</h2>
+        <p class="text-muted mb-0">When a guest starts checking in, their progress and documents appear here.</p>
+    </div>
+}
+else
+{
+    foreach (var checkIn in Model)
+    {
+        var booking = checkIn.Booking!;
+
+        <div class="panel mb-3">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                <div>
+                    <h2 class="h6 mb-0">@booking.Guest?.FullName</h2>
+                    <div class="text-muted small">
+                        @booking.Property?.Title · @booking.CheckInDate.ToString("dd MMM") – @booking.CheckOutDate.ToString("dd MMM yyyy")
+                    </div>
+                </div>
+                <div class="text-end">
+                    <span class="status status-@checkIn.Status.ToString().ToLower()">@checkIn.Status</span>
+                    @if (checkIn.SubmittedAt.HasValue)
+                    {
+                        <div class="text-muted small mt-1">Submitted @checkIn.SubmittedAt.Value.ToLocalTime().ToString("dd MMM, HH:mm")</div>
+                    }
+                </div>
+            </div>
+
+            @if (checkIn.Documents.Count == 0)
+            {
+                <p class="text-muted small mb-0">No documents uploaded yet.</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush mb-3">
+                    @foreach (var document in checkIn.Documents)
+                    {
+                        <li class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="small">
+                                <i class="bi bi-file-earmark-person"></i>
+                                <strong>@document.DocumentType</strong>
+                                <span class="text-muted">· @(document.OriginalFileName ?? document.FileName)</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="status status-@document.Status.ToString().ToLower()">@document.Status</span>
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Host" asp-action="ViewDocument" asp-route-id="@document.Id" target="_blank">
+                                    <i class="bi bi-box-arrow-up-right"></i> Open
+                                </a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+
+            <div class="d-flex flex-wrap gap-2">
+                @if (checkIn.Status == CheckInStatus.Submitted)
+                {
+                    <form asp-controller="Host" asp-action="VerifyCheckIn" asp-route-id="@checkIn.Id" method="post">
+                        <input type="hidden" name="approve" value="true" />
+                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Approve & check in</button>
+                    </form>
+
+                    <details class="reject-box">
+                        <summary class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i> Reject documents</summary>
+                        <form asp-controller="Host" asp-action="VerifyCheckIn" asp-route-id="@checkIn.Id" method="post" class="reject-form">
+                            <input type="hidden" name="approve" value="false" />
+                            <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Reason, e.g. photo is blurry" maxlength="300" />
+                            <button type="submit" class="btn btn-sm btn-danger w-100">Confirm reject</button>
+                        </form>
+                    </details>
+                }
+
+                <a class="btn btn-sm btn-outline-secondary" asp-controller="Messages" asp-action="Conversation" asp-route-id="@booking.GuestId">
+                    <i class="bi bi-chat-dots"></i> Message guest
+                </a>
+            </div>
+        </div>
+    }
+}

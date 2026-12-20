@@ -1,0 +1,87 @@
+﻿@using StayBnb.ViewModels
+@model PaymentViewModel
+@{
+    ViewData["Title"] = "Payment";
+    var booking = Model.Booking!;
+    var property = booking.Property!;
+}
+
+<a class="text-muted small d-inline-block mb-3" asp-controller="Bookings" asp-action="Details" asp-route-id="@booking.Id"><i class="bi bi-arrow-left"></i> Back to trip</a>
+<h1 class="h3 mb-4">Confirm and pay</h1>
+
+<div class="row g-5">
+    <div class="col-lg-6">
+        <div class="alert alert-info small">
+            <i class="bi bi-info-circle"></i> This is a simulated payment. No real money is charged and card details are never stored.
+            Use any 16-digit number, a future expiry like <strong>12/28</strong> and any 3-digit CVV.
+        </div>
+
+        <form asp-controller="Bookings" asp-action="Payment" method="post">
+            <input type="hidden" asp-for="BookingId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="CardholderName" class="form-label"></label>
+                <input asp-for="CardholderName" class="form-control" autocomplete="cc-name" />
+                <span asp-validation-for="CardholderName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="CardNumber" class="form-label"></label>
+                <input asp-for="CardNumber" class="form-control" inputmode="numeric" maxlength="16" placeholder="1234123412341234" autocomplete="cc-number" />
+                <span asp-validation-for="CardNumber" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-6">
+                    <label asp-for="Expiry" class="form-label"></label>
+                    <input asp-for="Expiry" class="form-control" placeholder="MM/YY" maxlength="5" autocomplete="cc-exp" />
+                    <span asp-validation-for="Expiry" class="text-danger small"></span>
+                </div>
+                <div class="col-6">
+                    <label asp-for="Cvv" class="form-label">CVV</label>
+                    <input asp-for="Cvv" class="form-control" inputmode="numeric" maxlength="3" autocomplete="cc-csc" />
+                    <span asp-validation-for="Cvv" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-brand btn-lg w-100">Pay @($"R{booking.TotalPrice:N2}")</button>
+        </form>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="panel">
+            <div class="d-flex gap-3 pb-3 border-bottom">
+                <div class="trip-thumb">
+                    @if (property.CoverImageUrl != null)
+                    {
+                        <img src="@property.CoverImageUrl" alt="@property.Title" />
+                    }
+                    else
+                    {
+                        <div class="image-placeholder"><i class="bi bi-image"></i></div>
+                    }
+                </div>
+                <div>
+                    <div class="fw-semibold">@property.Title</div>
+                    <div class="text-muted small">@booking.CheckInDate.ToString("dd MMM") – @booking.CheckOutDate.ToString("dd MMM yyyy") · @booking.NumberOfGuests @(booking.NumberOfGuests == 1 ? "guest" : "guests")</div>
+                </div>
+            </div>
+
+            <h2 class="h6 mt-3 mb-3">Price details</h2>
+            <div class="small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>@($"R{booking.PricePerNight:N2}") x @booking.Nights @(booking.Nights == 1 ? "night" : "nights")</span>
+                    <span>@($"R{booking.PricePerNight * booking.Nights:N2}")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1"><span>Cleaning fee</span><span>@($"R{booking.CleaningFee:N2}")</span></div>
+                <div class="d-flex justify-content-between mb-2"><span>Service fee</span><span>@($"R{booking.ServiceFee:N2}")</span></div>
+                <div class="d-flex justify-content-between pt-2 border-top fw-bold"><span>Total (ZAR)</span><span>@($"R{booking.TotalPrice:N2}")</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

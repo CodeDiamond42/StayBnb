@@ -1,0 +1,133 @@
+﻿@using StayBnb.ViewModels
+@model NotificationCenterViewModel
+@{
+    ViewData["Title"] = "Notifications";
+
+    var tabs = new[]
+    {
+        ("all", "All", Model.AllCount),
+        ("unread", "Unread", Model.UnreadCount),
+        ("read", "Read", Model.ReadCount),
+        ("today", "Today", Model.TodayCount)
+    };
+
+    string IconFor(NotificationType type) => type switch
+    {
+        NotificationType.BookingRequest => "bi-calendar-plus",
+        NotificationType.BookingApproved => "bi-calendar-check",
+        NotificationType.BookingRejected => "bi-calendar-x",
+        NotificationType.PaymentReceived => "bi-cash-coin",
+        NotificationType.CheckIn => "bi-person-vcard",
+        NotificationType.DocumentVerified => "bi-patch-check",
+        NotificationType.NewMessage => "bi-chat-dots",
+        NotificationType.HostApplication => "bi-house-add",
+        NotificationType.AdditionalPropertyApplication => "bi-house-add",
+        NotificationType.Success => "bi-check-circle",
+        _ => "bi-bell"
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <ul class="nav nav-pills filter-pills mb-0">
+        @foreach (var (key, label, count) in tabs)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(Model.Filter == key ? "active" : "")" asp-controller="Notifications" asp-action="Index" asp-route-filter="@key">
+                    @label <span class="opacity-75">(@count)</span>
+                </a>
+            </li>
+        }
+    </ul>
+
+    @if (Model.UnreadCount > 0)
+    {
+        <form asp-controller="Notifications" asp-action="MarkAllAsRead" method="post">
+            <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-check2-all"></i> Mark all as read</button>
+        </form>
+    }
+</div>
+
+@if (Model.Notifications.Count == 0 && Model.Selected == null)
+{
+    <div class="empty-state">
+        <i class="bi bi-bell"></i>
+        <h2 class="h5">You're all caught up</h2>
+        <p class="text-muted mb-0">There are no notifications here.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="panel p-0 notification-list">
+                @foreach (var notification in Model.Notifications)
+                {
+                    var selected = Model.Selected?.Id == notification.Id;
+
+                    <a class="notification-item @(notification.IsRead ? "" : "unread") @(selected ? "selected" : "")"
+                       asp-controller="Notifications" asp-action="Index" asp-route-selectedId="@notification.Id" asp-route-filter="@Model.Filter">
+                        <span class="notification-icon"><i class="bi @IconFor(notification.Type)"></i></span>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between gap-2">
+                                <span class="notification-title">@notification.Title</span>
+                                @if (!notification.IsRead)
+                                {
+                                    <span class="unread-dot" title="Unread"></span>
+                                }
+                            </div>
+                            <div class="text-muted small text-truncate">@notification.Content</div>
+                            <div class="text-muted small">@notification.CreatedAt.ToLocalTime().ToString("dd MMM, HH:mm")</div>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            @if (Model.Selected != null)
+            {
+                var n = Model.Selected;
+
+                <div class="panel">
+                    <div class="d-flex align-items-start gap-3 mb-3">
+                        <span class="notification-icon large"><i class="bi @IconFor(n.Type)"></i></span>
+                        <div class="flex-grow-1">
+                            <h2 class="h5 mb-1">@n.Title</h2>
+                            <div class="text-muted small">
+                                @n.CreatedAt.ToLocalTime().ToString("dddd, dd MMM yyyy 'at' HH:mm") ·
+                                <span class="status @(n.IsRead ? "status-verified" : "status-pending")">@(n.IsRead ? "Read" : "Unread")</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p>@n.Content</p>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (!string.IsNullOrEmpty(n.Link))
+                        {
+                            <a class="btn btn-brand btn-sm" asp-controller="Notifications" asp-action="Open" asp-route-id="@n.Id">
+                                <i class="bi bi-box-arrow-up-right"></i> Take action
+                            </a>
+                        }
+                        @if (!n.IsRead)
+                        {
+                            <form asp-controller="Notifications" asp-action="MarkAsRead" asp-route-id="@n.Id" method="post">
+                                <input type="hidden" name="filter" value="@Model.Filter" />
+                                <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2"></i> Mark as read</button>
+                            </form>
+                        }
+                        <form asp-controller="Notifications" asp-action="Delete" asp-route-id="@n.Id" method="post"
+                              onsubmit="return confirm('Delete this notification?');">
+                            <input type="hidden" name="filter" value="@Model.Filter" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Delete</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="panel text-center text-muted py-5">Select a notification to read it.</div>
+            }
+        </div>
+    </div>
+}

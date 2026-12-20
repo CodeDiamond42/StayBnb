@@ -1,0 +1,189 @@
+﻿@model Booking
+@{
+    ViewData["Title"] = "Trip details";
+
+    var property = Model.Property!;
+    var paid = Model.Payment?.Status == PaymentStatus.Paid;
+    var checkIn = Model.GuestCheckIn;
+    var checkInDone = checkIn?.Status == CheckInStatus.Submitted || checkIn?.Status == CheckInStatus.Verified;
+    var canCancel = Model.Status == BookingStatus.Pending || Model.Status == BookingStatus.Approved;
+    var canReview = Model.Status == BookingStatus.CheckedIn || Model.Status == BookingStatus.Completed;
+
+    // Progress steps shown at the top
+    var steps = new[]
+    {
+        ("Requested", true),
+        ("Approved", Model.Status is BookingStatus.Approved or BookingStatus.CheckedIn or BookingStatus.Completed),
+        ("Paid", paid),
+        ("Checked in", Model.Status is BookingStatus.CheckedIn or BookingStatus.Completed),
+        ("Completed", Model.Status == BookingStatus.Completed)
+    };
+}
+
+<a class="text-muted small d-inline-block mb-3" asp-controller="Bookings" asp-action="Index"><i class="bi bi-arrow-left"></i> My Trips</a>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">@property.Title</h1>
+    <span class="status status-@Model.Status.ToString().ToLower() fs-6">@Model.Status</span>
+</div>
+
+@if (Model.Status != BookingStatus.Rejected && Model.Status != BookingStatus.Cancelled)
+{
+    <div class="progress-steps mb-4">
+        @foreach (var (label, done) in steps)
+        {
+            <div class="progress-step @(done ? "done" : "")">
+                <span class="dot"><i class="bi @(done ? "bi-check-lg" : "bi-circle")"></i></span>
+                <span class="label">@label</span>
+            </div>
+        }
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="panel mb-4">
+            <div class="d-flex gap-3">
+                <div class="trip-thumb">
+                    @if (property.CoverImageUrl != null)
+                    {
+                        <img src="@property.CoverImageUrl" alt="@property.Title" />
+                    }
+                    else
+                    {
+                        <div class="image-placeholder"><i class="bi bi-image"></i></div>
+                    }
+                </div>
+                <div>
+                    <div class="fw-semibold">@property.PropertyType in @property.City</div>
+                    <div class="text-muted small">@property.Address</div>
+                    <div class="text-muted small">Hosted by @property.Host?.FullName</div>
+                    <a class="small" asp-controller="Properties" asp-action="View" asp-route-id="@property.Id">View listing</a>
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="row g-3 small">
+                <div class="col-6">
+                    <div class="text-muted">Check-in</div>
+                    <div class="fw-semibold">@Model.CheckInDate.ToString("ddd, dd MMM yyyy")</div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted">Checkout</div>
+                    <div class="fw-semibold">@Model.CheckOutDate.ToString("ddd, dd MMM yyyy")</div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted">Guests</div>
+                    <div class="fw-semibold">@Model.NumberOfGuests</div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted">Booking reference</div>
+                    <div class="fw-semibold">#@Model.Id</div>
+                </div>
+            </div>
+        </div>
+
+        @if (checkIn != null)
+        {
+            <div class="panel mb-4">
+                <h2 class="h6 mb-2">Check-in</h2>
+                <span class="status status-@checkIn.Status.ToString().ToLower()">@checkIn.Status</span>
+                @if (checkIn.Status == CheckInStatus.Submitted)
+                {
+                    <p class="small text-muted mb-0 mt-2">Your documents have been sent to the host for verification.</p>
+                }
+                else if (checkIn.Status == CheckInStatus.Verified)
+                {
+                    <p class="small text-muted mb-0 mt-2">Your documents were verified. Enjoy your stay!</p>
+                }
+                else if (checkIn.Documents.Any(d => d.Status == DocumentStatus.Rejected))
+                {
+                    var rejected = checkIn.Documents.First(d => d.Status == DocumentStatus.Rejected);
+                    <p class="small text-danger mb-0 mt-2">
+                        The host couldn't verify your document.
+                        @if (!string.IsNullOrWhiteSpace(rejected.RejectionReason))
+                        {
+                            <span>Reason: @rejected.RejectionReason</span>
+                        }
+                    </p>
+                }
+            </div>
+        }
+
+        @if (canReview)
+        {
+            <div class="panel mb-4">
+                <h2 class="h6 mb-3">Leave a review</h2>
+                <form asp-controller="Bookings" asp-action="Review" method="post">
+                    <input type="hidden" name="bookingId" value="@Model.Id" />
+                    <div class="star-input mb-2">
+                        @for (int i = 5; i >= 1; i--)
+                        {
+                            <input type="radio" id="star-@i" name="rating" value="@i" required />
+                            <label for="star-@i" title="@i stars"><i class="bi bi-star-fill"></i></label>
+                        }
+                    </div>
+                    <textarea name="comment" class="form-control mb-2" rows="3" maxlength="1000" placeholder="How was your stay?"></textarea>
+                    <button type="submit" class="btn btn-brand btn-sm">Submit review</button>
+                </form>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="panel mb-4">
+            <h2 class="h6 mb-3">Price details</h2>
+            <div class="small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>@($"R{Model.PricePerNight:N2}") x @Model.Nights @(Model.Nights == 1 ? "night" : "nights")</span>
+                    <span>@($"R{Model.PricePerNight * Model.Nights:N2}")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1"><span>Cleaning fee</span><span>@($"R{Model.CleaningFee:N2}")</span></div>
+                <div class="d-flex justify-content-between mb-2"><span>Service fee</span><span>@($"R{Model.ServiceFee:N2}")</span></div>
+                <div class="d-flex justify-content-between pt-2 border-top fw-bold"><span>Total (ZAR)</span><span>@($"R{Model.TotalPrice:N2}")</span></div>
+            </div>
+
+            @if (Model.Payment != null)
+            {
+                <div class="small mt-3 pt-3 border-top">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Payment</span>
+                        <span class="status status-@Model.Payment.Status.ToString().ToLower()">@Model.Payment.Status</span>
+                    </div>
+                    @if (Model.Payment.PaidAt.HasValue)
+                    {
+                        <div class="text-muted mt-1">Paid @Model.Payment.PaidAt.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm") · Ref @Model.Payment.Reference</div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="d-grid gap-2">
+            @if (Model.Status == BookingStatus.Pending)
+            {
+                <div class="alert alert-warning small mb-0"><i class="bi bi-hourglass-split"></i> Waiting for the host to respond to your request.</div>
+            }
+            @if (Model.Status == BookingStatus.Approved && !paid)
+            {
+                <a class="btn btn-brand" asp-controller="Bookings" asp-action="Payment" asp-route-id="@Model.Id">Pay @($"R{Model.TotalPrice:N2}")</a>
+            }
+            @if (Model.Status == BookingStatus.Approved && paid && !checkInDone)
+            {
+                <a class="btn btn-brand" asp-controller="Bookings" asp-action="CheckIn" asp-route-id="@Model.Id">Start check-in</a>
+            }
+
+            <a class="btn btn-outline-secondary" asp-controller="Messages" asp-action="Conversation" asp-route-id="@property.HostId">
+                <i class="bi bi-chat-dots"></i> Message host
+            </a>
+
+            @if (canCancel)
+            {
+                <form asp-controller="Bookings" asp-action="Cancel" asp-route-id="@Model.Id" method="post"
+                      onsubmit="return confirm('Cancel this booking?');" class="d-grid">
+                    <button type="submit" class="btn btn-outline-danger">Cancel booking</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,102 @@
+﻿@using StayBnb.Data
+@using StayBnb.ViewModels
+@model PropertySearchViewModel
+@{
+    ViewData["Title"] = "Explore stays";
+
+    // Only Guests can save properties, so only they see the heart icon
+    ViewData["WishlistIds"] = User.IsInRole(RoleSeeder.Guest) ? Model.WishlistIds : null;
+
+    var hasFilters = !string.IsNullOrWhiteSpace(Model.City) || Model.PropertyType.HasValue || Model.Guests.HasValue;
+    var canApply = User.Identity?.IsAuthenticated != true || User.IsInRole(RoleSeeder.Guest);
+}
+
+<h1 class="hero-title">Relax. Unwind. Choose your next stay.</h1>
+
+<nav class="page-tabs">
+    <a class="active" asp-controller="Properties" asp-action="Index">Properties</a>
+</nav>
+
+@* Filter the gallery by city, property type and number of guests *@
+<form asp-controller="Properties" asp-action="Index" method="get" class="search-bar mb-4">
+    <div class="search-field">
+        <label for="city">Where</label>
+        <select id="city" name="city" class="form-select">
+            <option value="">Anywhere</option>
+            @foreach (var city in Model.Cities)
+            {
+                <option value="@city" selected="@(city == Model.City)">@city</option>
+            }
+        </select>
+    </div>
+    <div class="search-field">
+        <label for="type">Type</label>
+        <select id="type" name="type" class="form-select">
+            <option value="">Any type</option>
+            @foreach (var type in Enum.GetValues<PropertyType>())
+            {
+                <option value="@type" selected="@(type == Model.PropertyType)">@type</option>
+            }
+        </select>
+    </div>
+    <div class="search-field">
+        <label for="guests">Guests</label>
+        <input id="guests" name="guests" type="number" min="1" max="50" class="form-control" value="@Model.Guests" placeholder="Add guests" />
+    </div>
+    <div class="search-actions">
+        <button type="submit" class="btn btn-brand"><i class="bi bi-search"></i> Search</button>
+    </div>
+</form>
+
+@if (hasFilters)
+{
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="text-muted">@Model.Properties.Count @(Model.Properties.Count == 1 ? "place" : "places") found</span>
+        @if (!string.IsNullOrWhiteSpace(Model.City))
+        {
+            <span class="role-badge"><i class="bi bi-geo-alt"></i> @Model.City</span>
+        }
+        @if (Model.PropertyType.HasValue)
+        {
+            <span class="role-badge">@Model.PropertyType</span>
+        }
+        @if (Model.Guests.HasValue)
+        {
+            <span class="role-badge">@Model.Guests @(Model.Guests == 1 ? "guest" : "guests")</span>
+        }
+        <a class="small ms-1" asp-controller="Properties" asp-action="Index">Clear filters</a>
+    </div>
+}
+
+@if (Model.Properties.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-houses"></i>
+        @if (hasFilters)
+        {
+            <h2 class="h5 mt-2">No places match your search</h2>
+            <p class="text-muted">Try a different city or property type, or clear your filters.</p>
+            <a class="btn btn-outline-secondary" asp-controller="Properties" asp-action="Index">Clear filters</a>
+        }
+        else
+        {
+            <h2 class="h5 mt-2">No places to stay yet</h2>
+            <p class="text-muted">Listings appear here once a host's application is approved by an admin.</p>
+            @if (canApply)
+            {
+                <a class="btn btn-brand" asp-controller="HostApplication" asp-action="Create">Become the first host</a>
+            }
+        }
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 row-cols-xxl-6 g-4">
+        @foreach (var property in Model.Properties)
+        {
+            <div class="col">
+                <partial name="_PropertyCard" model="property" />
+            </div>
+        }
+    </div>
+}

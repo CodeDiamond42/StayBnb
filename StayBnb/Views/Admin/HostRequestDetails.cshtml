@@ -1,0 +1,128 @@
+﻿@model HostApplication
+@{
+    ViewData["Title"] = "Host Application #" + Model.Id;
+
+    var property = Model.Property!;
+    var applicant = Model.ApplicationUser;
+}
+
+<a class="text-muted small d-inline-block mb-3" asp-controller="Admin" asp-action="HostRequests"><i class="bi bi-arrow-left"></i> All host requests</a>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="panel mb-4">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                <h2 class="h5 mb-0">@property.Title</h2>
+                <span class="status status-@Model.Status.ToString().ToLower()">@Model.Status</span>
+            </div>
+            <p class="text-muted small mb-3">
+                @property.PropertyType · @property.Address, @property.City@(string.IsNullOrWhiteSpace(property.Province) ? "" : $", {property.Province}")
+            </p>
+
+            @if (property.Images.Count > 0)
+            {
+                <div class="row row-cols-2 row-cols-md-4 g-2 mb-3">
+                    @foreach (var image in property.Images.OrderByDescending(i => i.IsCover))
+                    {
+                        <div class="col">
+                            <a href="@image.ImageUrl" target="_blank" class="photo-tile d-block">
+                                <img src="@image.ImageUrl" alt="Property photo" />
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-danger small">This application has no photos.</div>
+            }
+
+            <p style="white-space: pre-line">@property.Description</p>
+
+            <div class="row g-3 small">
+                <div class="col-6 col-md-3"><div class="text-muted">Price per night</div><div class="fw-semibold">@($"R{property.PricePerNight:N2}")</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted">Cleaning fee</div><div class="fw-semibold">@($"R{property.CleaningFee:N2}")</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted">Max guests</div><div class="fw-semibold">@property.MaxGuests</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted">Bed / bath</div><div class="fw-semibold">@property.Bedrooms bd · @property.Beds beds · @property.Bathrooms ba</div></div>
+            </div>
+
+            @if (property.PropertyAmenities.Count > 0)
+            {
+                <hr />
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var pa in property.PropertyAmenities.Where(pa => pa.Amenity != null))
+                    {
+                        <span class="amenity-chip"><i class="bi @(pa.Amenity!.IconClass)"></i>@(pa.Amenity!.Name)</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel mb-4">
+            <h2 class="h6 mb-3">Applicant</h2>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="avatar">@applicant?.Initials</span>
+                <div>
+                    <div class="fw-semibold">@applicant?.FullName</div>
+                    <div class="text-muted small">@applicant?.Email</div>
+                </div>
+            </div>
+            <div class="small text-muted">Member since @applicant?.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+            <div class="small text-muted">Applied @Model.AppliedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</div>
+            <div class="small mt-2">
+                <span class="role-badge">@(Model.IsAdditionalProperty ? "Existing host: additional property" : "New host application")</span>
+            </div>
+            @if (applicant != null)
+            {
+                <a class="btn btn-sm btn-outline-secondary w-100 mt-3" asp-controller="Messages" asp-action="Conversation" asp-route-id="@applicant.Id">
+                    <i class="bi bi-chat-dots"></i> Message applicant
+                </a>
+            }
+        </div>
+
+        @if (Model.Status == ApplicationStatus.Pending)
+        {
+            <div class="panel">
+                <h2 class="h6 mb-2">Decision</h2>
+                <p class="small text-muted">
+                    @if (Model.IsAdditionalProperty)
+                    {
+                        <span>Approving puts this property live in the gallery.</span>
+                    }
+                    else
+                    {
+                        <span>Approving changes this user from <strong>Guest</strong> to <strong>Host</strong> and puts the property live.</span>
+                    }
+                </p>
+
+                <form asp-controller="Admin" asp-action="ApproveApplication" asp-route-id="@Model.Id" method="post" class="mb-3"
+                      onsubmit="return confirm('Approve this application?');">
+                    <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-lg"></i> Approve</button>
+                </form>
+
+                <form asp-controller="Admin" asp-action="RejectApplication" asp-route-id="@Model.Id" method="post">
+                    <label for="reason" class="form-label small">Reason for rejecting (sent to the applicant)</label>
+                    <textarea id="reason" name="reason" class="form-control form-control-sm mb-2" rows="3" maxlength="500"></textarea>
+                    <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-x-lg"></i> Reject</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="panel">
+                <h2 class="h6 mb-2">Review</h2>
+                <div class="small">
+                    <div><span class="text-muted">Decision:</span> @Model.Status</div>
+                    <div><span class="text-muted">Reviewed by:</span> @(Model.ReviewedBy?.FullName ?? "–")</div>
+                    <div><span class="text-muted">Reviewed at:</span> @(Model.ReviewedAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? "–")</div>
+                    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+                    {
+                        <div class="mt-2"><span class="text-muted">Reason:</span> @Model.RejectionReason</div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
